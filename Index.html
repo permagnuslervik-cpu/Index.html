@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krabbehopp</title>
+<style>
+  html,body{height:100%;margin:0;background:#061425;display:grid;place-items:center}
+  canvas{background:linear-gradient(#7fd3ff,#c9f0ff);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);touch-action:manipulation}
+  .ui{position:fixed;top:12px;left:12px;font:14px system-ui;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+</style>
+<canvas id=c width=520 height=320></canvas><div class=ui id=ui></div>
+<script>
+const c=document.getElementById("c"),x=c.getContext("2d"),ui=document.getElementById("ui");
+let t=0,s=0,b=+(localStorage.kb||0),spd=3.2,n=70,rocks=[],go=0,live=1;
+const G=c.height*.78,cr={x:c.width*.22,y:G,vy:0,r:14};
+const R=(a,b)=>Math.random()*(b-a)+a,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hit=(rx,ry,rw,rh,cx,cy,cr)=>{let nx=cl(cx,rx,rx+rw),ny=cl(cy,ry,ry+rh),dx=cx-nx,dy=cy-ny;return dx*dx+dy*dy<=cr*cr};
+function reset(){t=s=0;spd=3.2;n=70;rocks=[];go=0;live=1;cr.y=G;cr.vy=0}
+function jump(){if(!live)return;go=1; if(Math.abs(cr.y-G)<.01) cr.vy=-11.5}
+addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();jump()} if(e.key.toLowerCase()==="r")reset()},{passive:false});
+c.addEventListener("pointerdown",jump);
+function spawn(){rocks.push({x:c.width+20,w:(R(18,34)|0),h:(R(18,42)|0),p:0}); n=R(55,95)|0}
+function upd(){
+  t++; spd+=0.0009*t; if(--n<=0)spawn();
+  cr.vy+=0.7; cr.y+=cr.vy; if(cr.y>G){cr.y=G;cr.vy=0}
+  for(const r of rocks) r.x-=spd; rocks=rocks.filter(r=>r.x+r.w>-40);
+  for(const r of rocks){
+    if(hit(r.x,G-r.h,r.w,r.h,cr.x,cr.y-cr.r*.2,cr.r)){live=0;b=Math.max(b,s);localStorage.kb=b}
+    if(!r.p&&r.x+r.w<cr.x-cr.r){r.p=1;s++}
+  }
+}
+function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  x.fillStyle="rgba(0,70,120,.35)"; x.fillRect(0,G,c.width,c.height-G);
+  x.strokeStyle="rgba(255,255,255,.25)"; x.lineWidth=2; x.beginPath();
+  for(let i=0;i<=c.width;i+=18){x.lineTo(i,G+10+Math.sin((i+t*2)*.04)*3)} x.stroke();
+  for(const r of rocks){x.fillStyle="rgba(20,30,45,.55)"; x.fillRect(r.x,G-r.h,r.w,r.h)}
+  x.beginPath(); x.ellipse(cr.x+2,G+6,16,6,0,0,Math.PI*2); x.fillStyle="rgba(0,0,0,.18)"; x.fill();
+  x.beginPath(); x.ellipse(cr.x,cr.y-10,18,14,0,0,Math.PI*2); x.fillStyle=live?"#ff6a4d":"rgba(255,106,77,.55)"; x.fill();
+  x.fillStyle="rgba(0,0,0,.35)"; x.beginPath(); x.arc(cr.x-7,cr.y-22,3.2,0,7); x.arc(cr.x+7,cr.y-22,3.2,0,7); x.fill();
+  x.fillStyle="rgba(0,0,0,.55)"; x.font="18px system-ui"; x.textAlign="center"; x.fillText("Krabbehopp",c.width/2,28);
+  if(!go)x.fillText("Space/klikk = hopp",c.width/2,52); else if(!live)x.fillText("KRÆSJ! R = restart",c.width/2,52);
+  ui.textContent=`Score: ${s}  Best: ${b}`;
+}
+(function loop(){ if(go&&live)upd(); draw(); requestAnimationFrame(loop) })();
+</script>
